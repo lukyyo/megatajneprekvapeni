@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventní kalendář</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        pine: {
+                            800: '#163029',
+                            900: '#0f221d',
+                            950: '#081411',
+                        },
+                        gold: {
+                            300: '#f3d88c',
+                            400: '#e6be5a',
+                            500: '#d4a338',
+                            600: '#b38222',
+                        },
+                        berry: {
+                            700: '#8a2332',
+                            800: '#6b1824',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: rgba(255, 255, 255, 0.45);
+            user-select: none;
+            pointer-events: none;
+            z-index: 1;
+            animation-name: fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) translateX(0px) rotate(0deg);
+            }
+            100% {
+                transform: translateY(110vh) translateX(25px) rotate(360deg);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .gold-border {
+            box-shadow: 0 4px 20px -2px rgba(212, 163, 56, 0.15);
+        }
+
+        /* Vánoční světelný řetěz kolem 24. okénka */
+        .christmas-lights-wrapper {
+            position: relative;
+        }
+
+        .string-bulb {
+            position: absolute;
+            width: 10px;
+            height: 12px;
+            border-radius: 50% 50% 45% 45%;
+            z-index: 20;
+            pointer-events: none;
+            animation: bulbGlow 1.6s infinite alternate ease-in-out;
+        }
+
+        .string-bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 3px;
+            background: #2b3a35;
+            border-radius: 1px;
+        }
+
+        .bulb-gold {
+            background: #ffd166;
+            box-shadow: 0 0 10px #ffd166, 0 0 18px rgba(255, 209, 102, 0.7);
+            animation-delay: 0s;
+        }
+        .bulb-red {
+            background: #ff4d6d;
+            box-shadow: 0 0 10px #ff4d6d, 0 0 18px rgba(255, 77, 109, 0.7);
+            animation-delay: 0.35s;
+        }
+        .bulb-green {
+            background: #52b788;
+            box-shadow: 0 0 10px #52b788, 0 0 18px rgba(82, 183, 136, 0.7);
+            animation-delay: 0.7s;
+        }
+        .bulb-blue {
+            background: #4ea8de;
+            box-shadow: 0 0 10px #4ea8de, 0 0 18px rgba(78, 168, 222, 0.7);
+            animation-delay: 1.05s;
+        }
+
+        @keyframes bulbGlow {
+            0% {
+                opacity: 0.45;
+                transform: translate(-50%, -50%) scale(0.88);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.12);
+            }
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-pine-950 via-pine-900 to-pine-950 text-amber-50 min-h-screen flex flex-col justify-between relative overflow-x-hidden selection:bg-gold-500 selection:text-pine-950">
+
+    <div id="snow-container" aria-hidden="true"></div>
+
+    <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 w-full">
+        
+        <header class="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pine-800/80 border border-gold-500/30 text-gold-300 text-xs sm:text-sm font-medium mb-4 shadow-sm">
+                <span>✨</span>
+                <span>Limitovaná edice 1/1 :D</span>
+                <span>✨</span>
+            </div>
+            
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold text-amber-50 tracking-tight leading-tight mb-4">
+                Adventní kalendář
+            </h1>
+            
+            <p class="text-amber-100/80 text-base sm:text-lg leading-relaxed font-light">
+                Vím, že Vánoce nejsou Tvé oblíbené, tak jsem se ti je rozhodl trochu zlepšit.💫
+            </p>
+
+            <!-- Ukazatel postupu + odemknutelné tlačítko při 24/24 -->
+            <div class="mt-6 max-w-md mx-auto flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <div class="w-full max-w-xs">
+                    <div class="flex justify-between text-xs text-gold-300/90 mb-1.5 font-medium">
+                        <span id="progress-text">Otevřeno: 0 / 24 okének</span>
+                        <span>🎄 24. 12.</span>
+                    </div>
+                    <div class="w-full h-2 bg-pine-950/80 rounded-full overflow-hidden border border-gold-500/20">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-300 transition-all duration-500 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <button id="complete-reward-btn" type="button" class="hidden shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 via-gold-400 to-gold-300 hover:from-gold-400 hover:to-gold-200 text-pine-950 font-semibold text-xs sm:text-sm shadow-lg shadow-gold-500/25 transition transform hover:scale-105 active:scale-95 items-center gap-1.5 cursor-pointer">
+                    <span>🎁</span>
+                    <span>Závěrečný bonus</span>
+                </button>
+            </div>
+        </header>
+
+        <section aria-label="Adventní okénka">
+            <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3.5 sm:gap-5"></div>
+        </section>
+
+        <div id="toast-message" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+            <div class="bg-pine-800/95 backdrop-blur-md text-amber-50 border border-gold-400/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+                <span class="text-gold-400 text-base">🕯️</span>
+                <span id="toast-text">Toto okénko se otevře až ve svůj den!</span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="relative z-10 border-t border-gold-500/15 bg-pine-950/60 backdrop-blur-sm py-6 px-4">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-amber-100/60">
+            <p>Vytvořil lukyyo pro Beky💫</p>
+            
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="preview-mode-btn" type="button" class="inline-flex items-center gap-2 bg-pine-800/80 hover:bg-pine-800 px-3.5 py-2 rounded-xl border border-gold-500/25 transition font-medium text-amber-100/90 select-none">
+                    <span id="preview-mode-icon">🔒</span>
+                    <span id="preview-mode-label">Odemknout vše / Náhled</span>
+                </button>
+
+                <button id="reset-progress-btn" type="button" class="px-3 py-2 rounded-xl text-amber-200/60 hover:text-amber-100 hover:bg-pine-800/60 transition" title="Smaže uložený stav otevřených okének">
+                    Resetovat otevřené
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal pro zadání PIN kódu -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-pine-950/85 backdrop-blur-md transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+        <div id="pin-modal-backdrop" class="fixed inset-0"></div>
+        
+        <div id="pin-modal-card" class="relative z-10 w-full max-w-sm bg-gradient-to-b from-pine-800 to-pine-900 border-2 border-gold-400/50 rounded-3xl shadow-2xl p-6 sm:p-7 text-center transform scale-95 transition-transform duration-300">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-pine-950/80 border border-gold-400/30 flex items-center justify-center text-2xl shadow-inner">
+                🔐
+            </div>
+            
+            <h2 id="pin-modal-title" class="font-serif text-xl sm:text-2xl font-bold text-amber-50 mb-1.5">
+                Tajný přístup
+            </h2>
+            <p class="text-amber-100/75 text-xs sm:text-sm mb-5">
+                Pro odemčení všech okének dopředu zadej 4místný tajný kód.
+            </p>
+
+            <form id="pin-form" class="space-y-4">
+                <div>
+                    <input 
+                        type="password" 
+                        id="pin-input" 
+                        inputmode="numeric" 
+                        pattern="[0-9]*" 
+                        maxlength="4" 
+                        placeholder="••••" 
+                        autocomplete="off"
+                        class="w-full text-center tracking-[0.6em] text-2xl font-bold bg-pine-950/90 border-2 border-gold-500/35 focus:border-gold-400 focus:outline-none rounded-2xl py-3 px-4 text-gold-300 placeholder-amber-100/20 transition"
+                    >
+                    <p id="pin-error-msg" class="text-rose-300 text-xs mt-2 min-h-[1.25rem] font-medium opacity-0 transition-opacity">
+                        Haha, nice try 🦖
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="button" id="pin-cancel-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-pine-950/70 hover:bg-pine-950 text-amber-100/80 text-sm font-medium border border-gold-500/15 transition">
+                        Zrušit
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-pine-950 font-semibold text-sm shadow-lg transition transform active:scale-95">
+                        Potvrdit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal pro závěrečný bonus po splnění 24/24 -->
+    <div id="reward-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-pine-950/85 backdrop-blur-md transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="reward-modal-title">
+        <div id="reward-modal-backdrop" class="fixed inset-0"></div>
+        <div id="reward-modal-card" class="relative z-10 w-full max-w-md bg-gradient-to-b from-pine-800 to-pine-900 border-2 border-gold-400/60 rounded-3xl shadow-2xl p-6 sm:p-8 text-center transform scale-95 transition-transform duration-300">
+            <div class="text-4xl mb-3">🎄✨</div>
+            <h2 id="reward-modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-amber-50 mb-3">
+                Všech 24 okének otevřeno!
+            </h2>
+            <p class="text-amber-100/90 text-sm sm:text-base leading-relaxed mb-6">
+                Nice! Zvládla jsi to - Teď se ještě sejít pro finální překvapení... :b
+            </p>
+            <button id="close-reward-btn" type="button" class="w-full py-2.5 px-5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-pine-950 font-semibold text-sm shadow-lg transition transform active:scale-95">
+                Zavřít
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal s detailem dne -->
+    <div id="day-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-pine-950/80 backdrop-blur-md transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div id="modal-backdrop" class="fixed inset-0"></div>
+        
+        <div id="modal-card" class="relative z-10 w-full max-w-lg bg-gradient-to-b from-pine-800 to-pine-900 border-2 border-gold-400/50 rounded-3xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300 max-h-[90vh] flex flex-col">
+            
+            <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-gold-500/15">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-day-badge" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-pine-950 font-serif font-bold text-lg shadow">
+                        1
+                    </span>
+                    <span class="text-gold-300 font-medium text-sm tracking-wide uppercase">Prosince</span>
+                </div>
+                
+                <button id="close-modal-btn" type="button" class="p-2 rounded-xl text-amber-100/70 hover:text-white hover:bg-pine-700/70 transition" aria-label="Zavřít okno">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 sm:p-7 overflow-y-auto no-scrollbar space-y-5">
+                <h2 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-amber-50 leading-snug">
+                    Nadpis důvodu
+                </h2>
+
+                <div id="modal-image-wrapper" class="hidden rounded-2xl overflow-hidden border border-gold-400/30 bg-pine-950/60 shadow-inner">
+                    <img id="modal-image" src="" alt="Společná vzpomínka" class="w-full h-56 sm:h-64 object-cover">
+                    <p id="modal-image-caption" class="px-4 py-2 text-xs text-gold-200/80 italic bg-pine-950/80 text-center hidden"></p>
+                </div>
+
+                <p id="modal-text" class="text-amber-100/90 text-base sm:text-lg leading-relaxed whitespace-pre-line">
+                    Text důvodu...
+                </p>
+
+                <div id="modal-bonus-box" class="hidden p-4 rounded-2xl bg-berry-800/40 border border-gold-400/25 text-sm text-gold-200 flex items-start gap-3">
+                    <span class="text-xl leading-none">🎟️</span>
+                    <span id="modal-bonus-text">Bonusový kupón</span>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-pine-950/40 border-t border-gold-500/15 flex justify-end">
+                <button id="modal-done-btn" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-pine-950 font-semibold text-sm shadow-lg transition transform active:scale-95">
+                    Zpět na kalendář ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CALENDAR_DATA = [
+            { day: 1, title: "Protože umíš skvěle vyprávět", text: "Ačkoliv si to asi nemyslíš, strašně si cením Tvého yappování.", image: "", caption: "", bonus: "" },
+            { day: 2, title: "Za tvou upřímnost", text: "Někdy je teda poznat že je přímo od srdce :D", image: "", caption: "", bonus: "" },
+            { day: 3, title: "Za tvou energii", text: "Nemusím si před tebou na nic hrát, můžu být jaký skutečně jsem.", image: "", caption: "", bonus: "Zvu tě na kafíčko ☕" },
+            { day: 4, title: "Upřímnost bez přetvářky", text: "Vážím si toho, že mi vždycky řekneš pravdu – i když zrovna dělám nějakou chujovinu – a zároveň mě v tom nikdy nenecháš samotného.", image: "", caption: "", bonus: "" },
+            { day: 5, title: "Za to jak dokážeš ocenit maličkosti", text: "Zkrátka se raduješ z maličkostí, což je božíí :b.", image: "", caption: "", bonus: "" },
+            { day: 6, title: "Umíš naslouchat", text: "Nejenže slyšíš, co říkám, ale fakt vnímáš. A to je dneska vzácnější než sníh v prosinci. :D", image: "", caption: "", bonus: "" },
+            { day: 7, title: "Tvoje hejty", text: "Upřímně jsou fakt peak, baví mě je poslouchat a pak hejtit s tebou. (občas se ti trošičku vysmát😭)", image: "", caption: "", bonus: "" },
+            { day: 8, title: "Tvůj pohled na svět", text: "Dokážeš najít něco dobrého i tam, kde ostatní vidí jen problém.", image: "", caption: "", bonus: "" },
+            { day: 9, title: "Naše cally", text: "Oblíbená část mého dne. Vždy mě dokážeš zlepšit zbytek dne. (někdy i začátek xdd)", image: "", caption: "", bonus: "" },
+            { day: 10, title: "Naše tiché chvíle", text: "Poznat dobrého kamaráda jde i podle toho, že nemusíme pořád mluvit, aby nebylo trapno. A s tebou je i ticho úplně přirozené. Čím to je ale netuším 🤔", image: "", caption: "", bonus: "" },
+            { day: 11, title: "Podpora v důležitých chvílích", text: "Když mi na něčem záleží, fandíš mi víc než já sám sobě. Toho si cením víc, než umím napsat do jednoho okénka. :D", image: "", caption: "", bonus: "" },
+            { day: 12, title: "Půlka adventu za námi!", text: "Jsme v polovině! Děkuju za to, že jsi součástí mého života už 19 měsíců a že každá sekunda stojí za to.", image: "", caption: "", bonus: "" },
+            { day: 13, title: "Tvoje laskavost", text: "To, jak se chováš k lidem kolem sebe a jak dokážeš pomoct, aniž bys za to cokoli čekala, je fakt inspirativní. Strašně to cením a podporuju tě! 🫶", image: "", caption: "", bonus: "" },
+            { day: 14, title: "Protože máš svůj názor a stojíš si za ním", text: "Jen tak něco tě nepřinutí názor změnit. A občas máš i pravdu.🤭", image: "", caption: "", bonus: "" },
+            { day: 15, title: "Tvůj originální humor", text: "Ačkoliv ho nechápu, přijde mi vtipný jak se tomu chechtáš.😭 (prosím ať tě nepohřbí za živa :D)", image: "", caption: "", bonus: "" },
+            { day: 16, title: "Vzpomínky, na které nezapomenu", text: "Na každý hangout s radostí vzpomínám.", image: "", caption: "", bonus: "" },
+            { day: 17, title: "Tvoje kreativita a nápady", text: "Vždy když mi ukazuješ výtvory, které jsi pro někoho vytvořila tak jen čumím s otevřenou hubou. (ačkoliv se ti to zdá primitivní - já bych to nedokázal)", image: "", caption: "", bonus: "" },
+            { day: 18, title: "Vždycky se dáme dohromady", text: "Minimálně já občas potřebuji chvilku jen pro sebe. Každopádně nechápu jak se spolu po tom všem furt bavíme. (jsem za to víc než vděčný)", image: "", caption: "", bonus: "" },
+            { day: 19, title: "Tvoje make-upy", text: "Oukej, tohle si zasloužilo vlastní okénko. Strašně se mi to líbí a doufám že v tom budeš pokračovat.", image: "", caption: "", bonus: "" },
+            { day: 20, title: "Za to, co všechno máš za sebou", text: "Hear me out - Fakt cením toho kde teď jsi, já a drtivá většina by to nedala. Absolutní respekt pro Tebe. 🫶", image: "", caption: "", bonus: "" },
+            { day: 21, title: "Nejkratší den, nejdelší přátelství", text: "Dneska je zimní slunovrat – od zítřka už se dny zase prodlužují. Jsem rád, že spolu jdeme dál dalším rokem.", image: "", caption: "", bonus: "" },
+            { day: 22, title: "Protože zbožňuju Tvůj styl", text: "Jak hudební, tak styl oblíkání - fuck yo teachers and keep going like this twin!", image: "", caption: "", bonus: "" },
+            { day: 23, title: "Stačí jen 1 zpráva", text: "Vždy když mi vlezeš do oznámení, automaticky mi zlepšíš náladu. Strašně mi na tobě záleží Twin! Poslední den před Štědrým dnem btw.💫", image: "", caption: "", bonus: "" },
+            { day: 24, title: "Jsme ve finále🎄", text: "Důvod číslo 24: Protože jsi to zkrátka ty – jedinečná, skvělá a nenahraditelná. Bohužel je políček jen 24 takže zde všechny důvody nezmíním, ale věř mi že jich je mnohem víc. Užij si krásné Vánoce. Děkuju, že tě mám!", image: "", caption: "", bonus: "Mám pro Tebe ještě jedno překvapení, ale to bych radši osobně... :3" }
+        ];
+
+        const STORAGE_KEY = 'advent_kamoska_opened_days_v1';
+        const PREVIEW_MODE_KEY = 'advent_kamoska_preview_mode_v1';
+        const SECRET_PIN = '1212';
+
+        let openedDays = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+        let isPreviewMode = localStorage.getItem(PREVIEW_MODE_KEY) === 'true';
+
+        const calendarGrid = document.getElementById('calendar-grid');
+        const previewModeBtn = document.getElementById('preview-mode-btn');
+        const previewModeIcon = document.getElementById('preview-mode-icon');
+        const previewModeLabel = document.getElementById('preview-mode-label');
+        const resetBtn = document.getElementById('reset-progress-btn');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const completeRewardBtn = document.getElementById('complete-reward-btn');
+
+        const pinModal = document.getElementById('pin-modal');
+        const pinModalBackdrop = document.getElementById('pin-modal-backdrop');
+        const pinModalCard = document.getElementById('pin-modal-card');
+        const pinForm = document.getElementById('pin-form');
+        const pinInput = document.getElementById('pin-input');
+        const pinErrorMsg = document.getElementById('pin-error-msg');
+        const pinCancelBtn = document.getElementById('pin-cancel-btn');
+
+        const rewardModal = document.getElementById('reward-modal');
+        const rewardModalBackdrop = document.getElementById('reward-modal-backdrop');
+        const rewardModalCard = document.getElementById('reward-modal-card');
+        const closeRewardBtn = document.getElementById('close-reward-btn');
+
+        const modal = document.getElementById('day-modal');
+        const modalBackdrop = document.getElementById('modal-backdrop');
+        const modalCard = document.getElementById('modal-card');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const modalDoneBtn = document.getElementById('modal-done-btn');
+        const modalDayBadge = document.getElementById('modal-day-badge');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const modalImageWrapper = document.getElementById('modal-image-wrapper');
+        const modalImage = document.getElementById('modal-image');
+        const modalImageCaption = document.getElementById('modal-image-caption');
+        const modalBonusBox = document.getElementById('modal-bonus-box');
+        const modalBonusText = document.getElementById('modal-bonus-text');
+
+        const toastEl = document.getElementById('toast-message');
+        const toastText = document.getElementById('toast-text');
+        let toastTimeout = null;
+
+        function isDayUnlocked(dayNumber) {
+            if (isPreviewMode) return true;
+            const now = new Date();
+            if (now.getMonth() === 11) {
+                return dayNumber <= now.getDate();
+            }
+            return false;
+        }
+
+        function showToast(message) {
+            toastText.textContent = message;
+            toastEl.classList.remove('opacity-0', 'translate-y-4');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+                toastEl.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function saveProgress() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([...openedDays]));
+            updateProgressUI();
+        }
+
+        function updateProgressUI() {
+            const count = openedDays.size;
+            progressText.textContent = `Otevřeno: ${count} / 24 okének`;
+            const percentage = Math.round((count / 24) * 100);
+            progressBar.style.width = `${percentage}%`;
+
+            if (count === 24) {
+                completeRewardBtn.classList.remove('hidden');
+                completeRewardBtn.classList.add('inline-flex');
+            } else {
+                completeRewardBtn.classList.add('hidden');
+                completeRewardBtn.classList.remove('inline-flex');
+            }
+        }
+
+        function createChristmasLightsOverlay() {
+            const overlay = document.createElement('div');
+            overlay.className = 'christmas-lights-wrapper absolute inset-0 pointer-events-none rounded-2xl';
+            overlay.setAttribute('aria-hidden', 'true');
+
+            const colors = ['bulb-gold', 'bulb-red', 'bulb-green', 'bulb-blue'];
+            const bulbPositions = [
+                { left: '16%', top: '0%' },
+                { left: '50%', top: '0%' },
+                { left: '84%', top: '0%' },
+                { left: '100%', top: '34%' },
+                { left: '100%', top: '68%' },
+                { left: '84%', top: '100%' },
+                { left: '50%', top: '100%' },
+                { left: '16%', top: '100%' },
+                { left: '0%', top: '68%' },
+                { left: '0%', top: '34%' }
+            ];
+
+            bulbPositions.forEach((pos, idx) => {
+                const bulb = document.createElement('span');
+                bulb.className = `string-bulb ${colors[idx % colors.length]}`;
+                bulb.style.left = pos.left;
+                bulb.style.top = pos.top;
+                overlay.appendChild(bulb);
+            });
+
+            return overlay;
+        }
+
+        function renderCalendar() {
+            calendarGrid.innerHTML = '';
+
+            CALENDAR_DATA.forEach((item) => {
+                const unlocked = isDayUnlocked(item.day);
+                const opened = openedDays.has(item.day);
+                const isChristmasEve = item.day === 24;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('aria-label', `Den ${item.day}${opened ? ' (již otevřeno)' : unlocked ? ' (připraveno k otevření)' : ' (zamčeno)'}`);
+
+                let cardClasses = [
+                    'group', 'relative', 'aspect-square', 'rounded-2xl', 'p-4',
+                    'flex', 'flex-col', 'items-center', 'justify-center',
+                    'transition-all', 'duration-300', 'select-none', 'border'
+                ];
+
+                if (opened) {
+                    cardClasses.push(
+                        'bg-gradient-to-br', 'from-berry-800/90', 'to-pine-800/95',
+                        'border-gold-400/60', 'gold-border', 'hover:-translate-y-1', 'cursor-pointer'
+                    );
+                } else if (unlocked) {
+                    cardClasses.push(
+                        'bg-gradient-to-br', 'from-pine-800', 'to-pine-900',
+                        'border-gold-400/50', 'hover:border-gold-300', 'gold-border',
+                        'hover:-translate-y-1.5', 'hover:shadow-gold-500/20', 'cursor-pointer'
+                    );
+                } else {
+                    cardClasses.push(
+                        'bg-pine-950/60', 'border-amber-100/10', 'opacity-70',
+                        'hover:opacity-85', 'cursor-not-allowed'
+                    );
+                }
+
+                if (isChristmasEve) {
+                    cardClasses.push('ring-2', 'ring-gold-400/40');
+                }
+
+                button.className = cardClasses.join(' ');
+
+                let statusIcon = '';
+                if (opened) {
+                    statusIcon = `<span class="text-gold-300 text-xs font-medium flex items-center gap-1 mt-1.5">✓ Otevřeno</span>`;
+                } else if (unlocked) {
+                    statusIcon = `<span class="text-gold-300/90 text-xs font-medium mt-1.5 group-hover:scale-105 transition-transform">Otevřít 🎁</span>`;
+                } else {
+                    statusIcon = `
+                        <span class="text-amber-100/40 mt-1.5 flex items-center gap-1 text-xs">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                            ${item.day}. 12.
+                        </span>`;
+                }
+
+                button.innerHTML = `
+                    ${isChristmasEve ? '<span class="absolute top-2.5 right-2.5 text-sm" title="Štědrý den">🎄</span>' : ''}
+                    <span class="font-serif text-3xl sm:text-4xl font-bold ${unlocked ? 'text-amber-50 group-hover:text-gold-300' : 'text-amber-100/40'} transition-colors">
+                        ${item.day}
+                    </span>
+                    ${statusIcon}
+                `;
+
+                if (isChristmasEve) {
+                    button.appendChild(createChristmasLightsOverlay());
+                }
+
+                button.addEventListener('click', () => {
+                    if (!unlocked) {
+                        button.classList.remove('animate-shake');
+                        void button.offsetWidth;
+                        button.classList.add('animate-shake');
+                        showToast(`Vydrž! Okénko č. ${item.day} se odemkne až ${item.day}. prosince ✨`);
+                        return;
+                    }
+
+                    if (!openedDays.has(item.day)) {
+                        openedDays.add(item.day);
+                        saveProgress();
+                        renderCalendar();
+                    }
+                    openModal(item);
+                });
+
+                calendarGrid.appendChild(button);
+            });
+
+            updateProgressUI();
+        }
+
+        function openModal(item) {
+            modalDayBadge.textContent = item.day;
+            modalTitle.textContent = item.title;
+            modalText.textContent = item.text;
+
+            if (item.image && item.image.trim() !== '') {
+                modalImage.src = item.image;
+                modalImageWrapper.classList.remove('hidden');
+                
+                modalImage.onerror = function() {
+                    this.onerror = null;
+                    this.src = 'https://placehold.co/800x500/163029/f3d88c?text=Vzpominka+ze+dne+' + item.day;
+                };
+
+                if (item.caption && item.caption.trim() !== '') {
+                    modalImageCaption.textContent = item.caption;
+                    modalImageCaption.classList.remove('hidden');
+                } else {
+                    modalImageCaption.classList.add('hidden');
+                }
+            } else {
+                modalImageWrapper.classList.add('hidden');
+                modalImage.src = '';
+            }
+
+            if (item.bonus && item.bonus.trim() !== '') {
+                modalBonusText.textContent = item.bonus;
+                modalBonusBox.classList.remove('hidden');
+            } else {
+                modalBonusBox.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modalCard.classList.remove('scale-95');
+                modalCard.classList.add('scale-100');
+            });
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0');
+            modalCard.classList.remove('scale-100');
+            modalCard.classList.add('scale-95');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 250);
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modalDoneBtn.addEventListener('click', closeModal);
+        modalBackdrop.addEventListener('click', closeModal);
+
+        function openRewardModal() {
+            rewardModal.classList.remove('hidden');
+            rewardModal.classList.add('flex');
+            requestAnimationFrame(() => {
+                rewardModal.classList.remove('opacity-0');
+                rewardModalCard.classList.remove('scale-95');
+                rewardModalCard.classList.add('scale-100');
+            });
+        }
+
+        function closeRewardModal() {
+            rewardModal.classList.add('opacity-0');
+            rewardModalCard.classList.remove('scale-100');
+            rewardModalCard.classList.add('scale-95');
+
+            setTimeout(() => {
+                rewardModal.classList.add('hidden');
+                rewardModal.classList.remove('flex');
+            }, 250);
+        }
+
+        completeRewardBtn.addEventListener('click', openRewardModal);
+        closeRewardBtn.addEventListener('click', closeRewardModal);
+        rewardModalBackdrop.addEventListener('click', closeRewardModal);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!modal.classList.contains('hidden')) closeModal();
+                if (!pinModal.classList.contains('hidden')) closePinModal();
+                if (!rewardModal.classList.contains('hidden')) closeRewardModal();
+            }
+        });
+
+        function updatePreviewButtonUI() {
+            if (isPreviewMode) {
+                previewModeIcon.textContent = '🔓';
+                previewModeLabel.textContent = 'Režim náhledu aktivní (Zamknout)';
+                previewModeBtn.classList.add('border-gold-400/70', 'bg-berry-800/60');
+            } else {
+                previewModeIcon.textContent = '🔒';
+                previewModeLabel.textContent = 'Odemknout vše / Náhled';
+                previewModeBtn.classList.remove('border-gold-400/70', 'bg-berry-800/60');
+            }
+        }
+
+        function openPinModal() {
+            pinInput.value = '';
+            pinErrorMsg.classList.add('opacity-0');
+            pinInput.classList.remove('border-rose-400');
+
+            pinModal.classList.remove('hidden');
+            pinModal.classList.add('flex');
+            requestAnimationFrame(() => {
+                pinModal.classList.remove('opacity-0');
+                pinModalCard.classList.remove('scale-95');
+                pinModalCard.classList.add('scale-100');
+                pinInput.focus();
+            });
+        }
+
+        function closePinModal() {
+            pinModal.classList.add('opacity-0');
+            pinModalCard.classList.remove('scale-100');
+            pinModalCard.classList.add('scale-95');
+
+            setTimeout(() => {
+                pinModal.classList.add('hidden');
+                pinModal.classList.remove('flex');
+            }, 250);
+        }
+
+        previewModeBtn.addEventListener('click', () => {
+            if (isPreviewMode) {
+                isPreviewMode = false;
+                localStorage.setItem(PREVIEW_MODE_KEY, 'false');
+                updatePreviewButtonUI();
+                renderCalendar();
+                showToast('Režim náhledu vypnut: Okénka se řídí prosincovým datem 📅');
+            } else {
+                openPinModal();
+            }
+        });
+
+        pinForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredPin = pinInput.value.trim();
+
+            if (enteredPin === SECRET_PIN) {
+                isPreviewMode = true;
+                localStorage.setItem(PREVIEW_MODE_KEY, 'true');
+                updatePreviewButtonUI();
+                renderCalendar();
+                closePinModal();
+                showToast('Tajný kód přijat! Všechna okénka jsou odemčená 🔓');
+            } else {
+                pinErrorMsg.classList.remove('opacity-0');
+                pinInput.classList.add('border-rose-400');
+                pinInput.value = '';
+                pinInput.focus();
+
+                pinModalCard.classList.remove('animate-shake');
+                void pinModalCard.offsetWidth;
+                pinModalCard.classList.add('animate-shake');
+            }
+        });
+
+        pinCancelBtn.addEventListener('click', closePinModal);
+        pinModalBackdrop.addEventListener('click', closePinModal);
+
+        resetBtn.addEventListener('click', () => {
+            openedDays.clear();
+            saveProgress();
+            renderCalendar();
+            showToast('Stav otevřených okének byl vynulován 🔄');
+        });
+
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            const snowflakeCount = 28;
+            const symbols = ['❄', '❅', '•'];
+
+            for (let i = 0; i < snowflakeCount; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                
+                const left = Math.random() * 100;
+                const size = Math.random() * 10 + 8;
+                const duration = Math.random() * 12 + 10;
+                const delay = Math.random() * -20;
+
+                flake.style.left = `${left}vw`;
+                flake.style.fontSize = `${size}px`;
+                flake.style.animationDuration = `${duration}s`;
+                flake.style.animationDelay = `${delay}s`;
+
+                container.appendChild(flake);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            createSnowflakes();
+            updatePreviewButtonUI();
+            renderCalendar();
+        });
+    </script>
+</body>
+</html>
